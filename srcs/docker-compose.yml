@@ -1,0 +1,73 @@
+version: '3.3'
+
+volumes:
+  mariadb_V:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '/home/asalek/data/maria_v'
+    labels:
+      my_label: 'mariaDb_v'
+  wordpress_V:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '/home/asalek/data/wordpress_v'
+    labels:
+      my_label: 'wordPress_v'
+
+networks:
+  i-network:
+    ipam:
+      driver: default
+      config:
+      - subnet: 13.37.0.0/16
+
+services:
+  mariadb_asalek:
+    container_name: mariadb
+    build:
+      context: ./requirements/mariadb
+      dockerfile: Dockerfile
+    image: mariadb
+    volumes:
+      - mariadb_V:/var/lib/mysql
+    restart: always
+    env_file:
+      - .env
+    networks:
+      - i-network
+  nginx_asalek:
+    container_name: nginx
+    build:
+      context: ./requirements/nginx
+      dockerfile: Dockerfile
+    image: nginx
+    restart: always
+    ports:
+      - 443:443
+    depends_on:
+      - wordpress_asalek
+    networks:
+      - i-network
+    env_file:
+      - ./.env
+    volumes:
+      - wordpress_V:/var/www/html
+  wordpress_asalek:
+    container_name: wordpress
+    build:
+      context: ./requirements/wordpress
+      dockerfile: Dockerfile
+    image: wordpress
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - wordpress_V:/var/www/html
+    depends_on:
+      - mariadb_asalek
+    networks:
+      - i-network
